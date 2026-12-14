@@ -776,7 +776,7 @@ async function checkUpdate(){
   if(!v.v||v.v===APP_VERSION)return;
   try{localStorage.setItem('anniv_notes',JSON.stringify(v))}catch(e){}
   if(inLiveGame()){updWaiting=v;return}
-  location.reload();
+  doReload(v.v);
  }catch(e){}
 }
 function showWhatsNew(){
@@ -789,7 +789,12 @@ function showWhatsNew(){
  document.body.appendChild(d);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
-setInterval(()=>{if(updWaiting&&!inLiveGame())location.reload();else checkUpdate()},60000);
+function doReload(ver){
+ const k='anniv_rl_'+ver;let n=0;try{n=+sessionStorage.getItem(k)||0;sessionStorage.setItem(k,n+1)}catch(e){}
+ if(n>=2)return; /* הגנה מלולאת רענון */
+ const u=new URL(location.href);u.searchParams.set('_v',ver);location.replace(u.toString());
+}
+setInterval(()=>{if(updWaiting&&!inLiveGame())doReload(updWaiting.v);else checkUpdate()},60000);
 setTimeout(checkUpdate,1500);setTimeout(showWhatsNew,1200);
 
 /* ---------- BOOT ---------- */
