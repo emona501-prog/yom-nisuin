@@ -752,6 +752,7 @@ function paintBanner(){const on=document.querySelector('.screen.on');$('arcBanne
 setInterval(spawnFloater,800);for(let i=0;i<6;i++)setTimeout(spawnFloater,i*250);
 new MutationObserver(paintBanner).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}
 /* ---------- BOOT ---------- */
 (function boot(){
  if(IS_ADMIN){
