@@ -162,7 +162,7 @@ select option{color:#000}
 @keyframes arcBob{50%{transform:translateY(5px) scale(1.02)}}
 .arcTxt{font-family:'Suez One',Heebo,serif;font-size:52px;fill:url(#arcG);letter-spacing:1px}
 .arcTxt.sm{font-size:30px;fill:#ffe08a}
-.miniArc{display:block;width:150px;height:auto;margin:0 auto -4px}
+.miniArc{display:block;width:150px;height:auto;margin:26px auto -4px}
 #join,#lobby,#dash,#login{padding-top:min(26vw,135px)}
 .qitem{flex-wrap:wrap;gap:6px 8px}
 .qitem .t{flex:1 1 100%;order:2;line-height:1.35}
@@ -175,8 +175,8 @@ select option{color:#000}
 #lobbyAdmin{text-align:center}
 .buzz{width:100%;height:clamp(110px,22vh,170px);font-size:2rem}
 .buzz img{width:84px;height:84px}
-.adminfab{position:fixed;top:auto;bottom:8px;left:8px;z-index:70;background:#0007;color:#fff;border-radius:20px;padding:6px 12px;font-size:.8rem;display:none}
-.admpanel{position:fixed;bottom:44px;left:8px;z-index:71;background:#2a1342;border:2px solid #ffffff33;border-radius:16px;padding:8px;display:none;flex-direction:column}
+.adminfab{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:70;background:linear-gradient(180deg,#ffdf8a,#f5c451);color:#3a1a00;font-weight:900;border-radius:20px;padding:5px 16px;font-size:.85rem;box-shadow:0 3px 0 #b8860b;display:none}
+.admpanel{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:71;background:#2a1342;border:2px solid #ffffff33;border-radius:16px;padding:8px;display:none;flex-direction:column}
 .admpanel.on{display:flex}
 .countdown{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-family:'Suez One';font-size:clamp(6rem,30vw,14rem);color:var(--gold);text-shadow:0 6px 0 #7a4b00;background:#1b1035cc;z-index:65}
 .countdown.on{display:flex}
@@ -264,9 +264,10 @@ select option{color:#000}
   <div class="buzzers" id="buzzers">
     <button class="buzz" id="myBuzz" onpointerdown="pressBuzz()"><img class="avatar" id="myBuzzImg"><span id="myBuzzTxt">באזר!</span></button>
   </div>
-  <button class="adminfab" id="adminFab" onclick="toggleAdm()">ניהול</button>
+  <button class="adminfab" id="adminFab" onclick="toggleAdm()">תפריט</button>
   <div class="admpanel" id="admPanel">
-    <button class="btn small" onclick="mSkip()">דלג לשלב הבא</button>
+    <button class="btn small" onclick="backToDash()">חזרה למסך הניהול</button>
+    <button class="btn sec small" onclick="mSkip()">דלג לשלב הבא</button>
     <button class="btn sec small" onclick="toLobbyLinks()">קישורים</button>
     <button class="btn sec small" onclick="if(confirm('לסיים את המשחק?'))mEndNow()">סיום משחק</button>
   </div>
@@ -322,7 +323,8 @@ select option{color:#000}
     </div>
     <div class="row" style="margin:6px 0 14px">
       <button class="btn" onclick="saveDash();mNewGame()" style="font-size:1.25rem">משחק חדש – יצירת קישורים</button>
-      <button class="btn sec small" id="resumeBtn" style="display:none" onclick="saveDash();toLobbyLinks()">חזרה למשחק הפעיל</button>
+      <button class="btn sec small" id="resumeBtn" style="display:none" onclick="resumeGame()">המשך את המשחק הפתוח</button>
+      <button class="btn sec small" id="discardBtn" style="display:none" onclick="discardGame()">מחיקת המשחק הפתוח</button>
     </div>
     <h2 style="font-size:1.25rem">השאלות</h2>
     <div class="row" style="margin-bottom:10px">
@@ -588,6 +590,7 @@ let M=null,MT={at:0,buzz:[],winAt:0},dirty=false,pushing=false,inboxSince=0;
 function saveM(){try{localStorage.setItem(LS+'_m',JSON.stringify({M,ROOM,inboxSince}))}catch(e){}}
 let offline=false;
 function mNewGame(){
+ masterOn=true;
  if(!S.pin||!SERVER){alert('כדי לשחק צריך להתחבר לשרת (כתובת וקוד מאבא)');show('login');return}
  if(!S.q.length){alert('אין שאלות');return}
  ROOM=Math.random().toString(36).slice(2,8);inboxSince=0;
@@ -650,10 +653,20 @@ function mSkip(){if(!M)return;
  else if(M.phase==='countdown')mQuestion();
  $('admPanel').classList.remove('on');
 }
-function vNextClick(){if(ST&&ST.phase==='end'){toDash();return}mSkip()}
+function vNextClick(){if(ST&&ST.phase==='end'){M=null;masterOn=false;try{localStorage.removeItem(LS+'_m')}catch(e){}toDash();return}mSkip()}
 function mEndNow(){mVerdict(true);$('admPanel').classList.remove('on')}
+/* יציאה מהמשחק למסך הניהול – המשחק נעצר ואפשר לחזור אליו */
+function backToDash(){masterOn=false;$('admPanel').classList.remove('on');$('countdown').classList.remove('on');try{speechSynthesis.cancel()}catch(e){}toDash()}
+function resumeGame(){if(!M)return;masterOn=true;lastPid=-1;saveDash();
+ if(M.phase==='lobby'){applyState(M);show('lobby');renderLobby(M);return}
+ if(['q','ans','confirm'].includes(M.phase))mQuestion();
+ else if(M.phase==='end'){applyState(M)}
+ else mGo(M.phase);
+}
+function discardGame(){if(!confirm('למחוק את המשחק הפתוח ולהתחיל מאפס בפעם הבאה?'))return;M=null;masterOn=false;try{localStorage.removeItem(LS+'_m')}catch(e){}toDash(true)}
+let masterOn=false;
 function mTick(){
- if(!M)return;const now=Date.now(),el=now-MT.at;
+ if(!M||!masterOn)return;const now=Date.now(),el=now-MT.at;
  if(M.phase==='countdown'&&el>3900)mQuestion();
  else if(M.phase==='q'){
   if(MT.winAt&&now>=MT.winAt)mResolveBuzz();
@@ -663,7 +676,7 @@ function mTick(){
  else if(M.phase==='verdict'&&el>13000){M.stage++;M.stageSc={B:0,G:0};mGo('countdown')}
 }
 async function mSync(){
- if(!M||pushing)return;pushing=true;
+ if(!M||!masterOn||pushing)return;pushing=true;
  try{
   if(dirty){dirty=false;const st=JSON.parse(JSON.stringify(M));await api({a:'set',r:ROOM,pin:S.pin,st})}
   const r=await api({a:'get',r:ROOM,pin:S.pin,since:inboxSince});
@@ -687,7 +700,7 @@ async function doLogin(){
  catch(e){$('lgMsg').textContent='אין חיבור לשרת – בדקי את הכתובת'}
 }
 function logout(){S.pin='';save(true);show('login')}
-function toDash(noPull){if(!noPull&&S.pin&&SERVER)pullQ();$('stB').value=S.names.B;$('stG').value=S.names.G;$('stPer').value=S.per;$('stVoice').value=S.voice?'1':'0';$('resumeBtn').style.display=M&&M.phase!=='end'?'':'none';renderList();show('dash')}
+function toDash(noPull){if(!noPull&&S.pin&&SERVER)pullQ();$('stB').value=S.names.B;$('stG').value=S.names.G;$('stPer').value=S.per;$('stVoice').value=S.voice?'1':'0';$('resumeBtn').style.display=M&&M.phase!=='end'?'':'none';$('discardBtn').style.display=M&&M.phase!=='end'?'':'none';renderList();show('dash')}
 function saveDash(){S.names={B:$('stB').value.trim()||'אדל',G:$('stG').value.trim()||'נתן'};S.per=Math.max(1,+$('stPer').value||8);S.voice=$('stVoice').value==='1';NAMES=S.names;save();paintNames()}
 let editIdx=-1;
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -748,7 +761,7 @@ function spawnFloater(){
  el.style.animationDuration=dur+'s, '+(2.5+Math.random()*2)+'s';el.style.opacity=kind==='balloon'?.85:.75;
  L.appendChild(el);setTimeout(()=>el.remove(),dur*1000+200);
 }
-function paintBanner(){const on=document.querySelector('.screen.on');$('arcBanner').style.display=on&&['join','lobby','dash','login'].includes(on.id)?'':'none'}
+function paintBanner(){const on=document.querySelector('.screen.on');if(IS_ADMIN)$('adminFab').style.display=on&&['game','verdict'].includes(on.id)?'block':'none';$('arcBanner').style.display=on&&['join','lobby','dash','login'].includes(on.id)?'':'none'}
 setInterval(spawnFloater,800);for(let i=0;i<6;i++)setTimeout(spawnFloater,i*250);
 new MutationObserver(paintBanner).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 
