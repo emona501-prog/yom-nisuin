@@ -1,0 +1,13 @@
+{
+  "name": "מי מכיר יותר? – יום נישואין",
+  "short_name": "יום נישואין",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1b1035",
+  "theme_color": "#3a1450",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
